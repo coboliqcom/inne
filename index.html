@@ -654,11 +654,11 @@
       <div class="ctrl">
         <div class="ctrl-head"><span>Podatek od zysku właściciela</span></div>
         <select id="taxMode">
-          <option value="0.21">Skala podatkowa (12% PIT + 9% zdrowotna = 21.0%)</option>
-          <option value="0.239" selected>Podatek liniowy (19% PIT + 4.9% zdrowotna = 23.9%)</option>
-          <option value="0.2629">Mały CIT 9% + 19% dywidenda (26.29%)</option>
-          <option value="0.3439">Standard CIT 19% + 19% dywidenda (34.39%)</option>
-          <option value="0.371">Drugi próg skali (32% PIT + 9% = 41% / efektywnie ~37%)</option>
+          <option value="0.21">Skala 12% + zdrow. 9% (21.0%)</option>
+          <option value="0.239" selected>Liniowy 19% + zdrow. 4.9% (23.9%)</option>
+          <option value="0.2629">Mały CIT 9% + dywid. 19% (26.29%)</option>
+          <option value="0.3439">CIT 19% + dywid. 19% (34.39%)</option>
+          <option value="0.371">II próg skali (~37.1%)</option>
         </select>
       </div>
 
@@ -667,7 +667,7 @@
       <div class="ctrl">
         <div class="ctrl-head"><span>Jak liczysz zarobek na towarze?</span></div>
         <div class="seg three" id="tradeModeSeg">
-          <button type="button" data-val="markup" class="active">Narzut (x1.3)</button>
+          <button type="button" data-val="markup" class="active">Narzut (x1.3–x5)</button>
           <button type="button" data-val="margin">Marża (%)</button>
           <button type="button" data-val="service">Usługa 100%</button>
         </div>
@@ -676,9 +676,9 @@
       <div class="ctrl" id="rateSliderWrap">
         <div class="ctrl-head">
           <span id="rateLabel">Stawka narzutu na zakup</span>
-          <span class="ctrl-val" id="out-tradePct">30%</span>
+          <span class="ctrl-val" id="out-tradePct">30% (x1.30)</span>
         </div>
-        <input type="range" id="tradePct" min="5" max="100" step="1" value="30" />
+        <input type="range" id="tradePct" min="5" max="400" step="1" value="30" />
         <div class="mini-note" id="tradeFormulaNote"></div>
       </div>
 
@@ -1326,7 +1326,13 @@
     document.getElementById("out-empPay").textContent = fmt(state.empPay, 0);
     document.getElementById("out-ownerNet").textContent = fmt(state.ownerNet, 0);
     document.getElementById("out-fixedNet").textContent = fmt(state.fixedNet, 0);
-    document.getElementById("out-tradePct").textContent = `${state.tradePct}%`;
+    if (state.tradeMode === "markup") {
+      document.getElementById("out-tradePct").textContent = `${state.tradePct}% (x${(1 + state.tradePct / 100).toFixed(2)})`;
+    } else if (state.tradeMode === "margin") {
+      document.getElementById("out-tradePct").textContent = `${state.tradePct}% (x${(1 / (1 - state.tradePct / 100)).toFixed(2)})`;
+    } else {
+      document.getElementById("out-tradePct").textContent = "100%";
+    }
     document.getElementById("out-bucketStart").textContent = fmt(state.bucketStart, 0);
     document.getElementById("out-recvDays").textContent = state.recvDays === 0 ? "0 dni (1–30)" : `${state.recvDays} dni`;
     document.getElementById("out-slipWeeks").textContent = state.slipWeeks === 0 ? "0 tyg. (brak)" : `+${state.slipWeeks} tyg. (+${state.slipWeeks * 7}d)`;
@@ -1422,6 +1428,26 @@
     });
   }
 
+  function syncTradeSliderBounds(prevMode, nextMode, convertValue) {
+    const slider = document.getElementById("tradePct");
+    if (nextMode === "margin") {
+      if (convertValue && prevMode === "markup") {
+        const m = state.tradePct / 100;
+        state.tradePct = Math.round((m / (1 + m)) * 100);
+      }
+      state.tradePct = Math.max(5, Math.min(80, state.tradePct));
+      slider.max = 80;
+    } else {
+      if (convertValue && prevMode === "margin") {
+        const mg = Math.min(0.8, state.tradePct / 100);
+        state.tradePct = Math.round((mg / (1 - mg)) * 100);
+      }
+      state.tradePct = Math.max(5, Math.min(400, state.tradePct));
+      slider.max = 400;
+    }
+    slider.value = state.tradePct;
+  }
+
   function applyPreset(name, btnEl) {
     document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
     if (btnEl) btnEl.classList.add("active");
@@ -1456,6 +1482,7 @@
       });
     }
 
+    syncTradeSliderBounds(state.tradeMode, state.tradeMode, false);
     // Sync controls to state
     ["empCount", "empPay", "ownerNet", "fixedNet", "tradePct", "bucketStart", "recvDays", "slipWeeks", "payDays", "capCost"].forEach(id => {
       document.getElementById(id).value = state[id];
@@ -1493,13 +1520,19 @@
   ].forEach(([segId, key]) => {
     document.getElementById(segId).querySelectorAll("button").forEach(btn => {
       btn.addEventListener("click", () => {
-        state[key] = btn.dataset.val;
+        const prev = state[key];
+        const next = btn.dataset.val;
+        state[key] = next;
+        if (key === "tradeMode") {
+          syncTradeSliderBounds(prev, next, true);
+        }
         setSegmented(segId, key);
         updateUI();
       });
     });
   });
 
+  syncTradeSliderBounds(state.tradeMode, state.tradeMode, false);
   updateUI();
 </script>
 </body>
