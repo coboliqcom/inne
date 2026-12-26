@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Piramida Obrotu &amp; Wiaderko Płynności (PL 2026)</title>
+  <style>
+    :root {
+      --bg-0: #090e1a;
+      --bg-1: #0f172a;
+      --panel: rgba(20, 30, 50, 0.78);
+      --panel-strong: rgba(15, 23, 42, 0.92);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 1.5rem;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(168, 85, 247, 0.12), transparent 34%),
+        linear-gradient(160deg, var(--bg-0) 0%, var(--bg-1) 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .title-block h1 {
+      margin: 0 0 0.3rem 0;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #38bdf8 0%, #818cf8 55%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-block p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .presets {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .preset-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      gap: 1.4rem;
+      align-items: start;
+    }
+
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.35rem;
+      box-shadow: 0 22px 45px -15px rgba(0, 0, 0, 0.55);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 1rem;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 3px;
+    }
+
+    .sec-title {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--cyan);
+      font-weight: 700;
+      margin: 1.15rem 0 0.75rem 0;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sec-title:first-child { margin-top: 0; }
+
+    .ctrl { margin-bottom: 0.9rem; }
+
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .ctrl-val {
+      color: var(--cyan);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      appearance: none;
+      height: 6px;
+      background: #273549;
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      border: 2px solid #0f172a;
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+    select, input[type="number"] {
+      width: 100%;
+      background: rgba(10, 16, 30, 0.72);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.48rem 0.65rem;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.35rem;
+      background: rgba(10, 16, 30, 0.6);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .seg.three { grid-template-columns: repeat(3, 1fr); }
+
+    .seg button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 0.42rem 0.4rem;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg button.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: #f0f9ff;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+
+    .mini-note {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-top: 0.3rem;
+    }
+
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(190px, 1fr));
+      gap: 1rem;
+    }
+
+    .kpi {
+      position: relative;
+      overflow: hidden;
+      padding: 1.15rem 1.2rem;
+    }
+
+    .kpi::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .kpi.c-cyan::before { background: var(--cyan); }
+    .kpi.c-green::before { background: var(--green); }
+    .kpi.c-amber::before { background: var(--amber); }
+    .kpi.c-rose::before { background: var(--rose); }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .kpi-val {
+      font-size: 1.78rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 0.3rem;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 1.25rem;
+    }
+
+    .card-h {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .card-h h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .pill {
+      font-size: 0.73rem;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .pill.warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .pill.bad {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fb7185;
+      border-color: rgba(244, 63, 94, 0.4);
+    }
+
+    /* Pyramid Layers */
+    .pyramid-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.48rem;
+      margin: 0.4rem 0 0.8rem 0;
+    }
+
+    .pyr-layer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.56rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      font-size: 0.82rem;
+      transition: width 0.25s ease, transform 0.15s ease;
+      min-width: 240px;
+    }
+
+    .pyr-layer:hover { transform: scale(1.01); }
+
+    .pyr-name {
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .pyr-desc {
+      font-size: 0.71rem;
+      color: rgba(241, 245, 249, 0.72);
+      font-weight: 400;
+    }
+
+    .pyr-amt {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .pyr-share {
+      display: block;
+      font-size: 0.7rem;
+      color: rgba(241, 245, 249, 0.75);
+      font-weight: 500;
+    }
+
+    .myth-box {
+      margin-top: 0.85rem;
+      padding: 0.8rem 0.95rem;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.09);
+      border: 1px solid rgba(244, 63, 94, 0.28);
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: #fecdd3;
+    }
+
+    .myth-box strong { color: #fff; }
+
+    /* Bucket Visual + Cashflow Breakdown */
+    .bucket-row {
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      gap: 1.1rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .bucket-svg-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bucket-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .mini-stat {
+      background: rgba(10, 16, 30, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0.65rem 0.75rem;
+    }
+
+    .mini-stat .ml {
+      font-size: 0.71rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .mini-stat .mv {
+      font-size: 1.08rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-box {
+      width: 100%;
+      background: rgba(10, 16, 30, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.7rem 0.75rem 0.5rem 0.75rem;
+    }
+
+    .chart-caption {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 0.55rem 0.65rem;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    tr.highlight {
+      background: rgba(56, 189, 248, 0.11);
+      font-weight: 700;
+    }
+
+    tr.danger-row td:nth-child(4) { color: #fb7185; font-weight: 700; }
+
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.65rem;
+    }
+
+    .action-btn {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+      padding: 0.45rem 0.8rem;
+      border-radius: 9px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-btn:hover { background: rgba(16, 185, 129, 0.28); }
+
+    .proof-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+
+    .proof-card {
+      background: rgba(10, 16, 30, 0.62);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    .proof-card h3 {
+      margin: 0 0 0.55rem 0;
+      font-size: 0.94rem;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 7px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .proof-card ul {
+      margin: 0.35rem 0 0 0;
+      padding-left: 1.1rem;
+    }
+
+    .proof-card li { margin-bottom: 0.35rem; }
+    .proof-card strong { color: #f8fafc; }
+
+    .proof-summary {
+      margin-top: 1rem;
+      padding: 0.95rem 1.1rem;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 1220px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
+      .proof-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 0.8rem; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .bucket-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="title-block">
+      <h1>Piramida Obrotu &amp; Wiaderko Płynności 1–30</h1>
+      <p>Symulator kosztów etatu, marży vs narzutu, VAT-u i poślizgów płatności w Polsce (stawki 2026)</p>
+    </div>
+    <div class="presets">
+      <button class="preset-btn active" onclick="applyPreset('ln_zero', this)">Przykład z LN (6k + 0 zł dla szefa)</button>
+      <button class="preset-btn" onclick="applyPreset('shop_real', this)">Sklep realny (6k etat + 3.5k szef + lokal)</button>
+      <button class="preset-btn" onclick="applyPreset('slip_crisis', this)">Zator faktur (30 dni + 2 tyg. poślizgu)</button>
+      <button class="preset-btn" onclick="applyPreset('service', this)">Czysta usługa (bez towaru)</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- SIDEBAR CONTROLS -->
+    <aside class="glass sidebar">
+      <div class="sec-title">1. Pracownicy (Etaty UoP 2026)</div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Liczba pracowników</span>
+          <span class="ctrl-val" id="out-empCount">1</span>
+        </div>
+        <input type="range" id="empCount" min="0" max="10" step="1" value="1" />
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Podawana kwota to:</span></div>
+        <div class="seg" id="empModeSeg">
+          <button type="button" data-val="employer" class="active">Brutto-brutto (koszt firmy)</button>
+          <button type="button" data-val="gross">Brutto z umowy (+20.48%)</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Pensja bazowa (1 os.)</span>
+          <span class="ctrl-val" id="out-empPay">6 000 zł</span>
+        </div>
+        <input type="range" id="empPay" min="3500" max="15000" step="100" value="6000" />
+        <div class="mini-note" id="empBreakdownNote"></div>
+      </div>
+
+      <div class="sec-title">2. Koszty Stałe &amp; Cel Właściciela</div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Zysk na rękę dla Ciebie (po podatku)</span>
+          <span class="ctrl-val" id="out-ownerNet">0 zł</span>
+        </div>
+        <input type="range" id="ownerNet" min="0" max="20000" step="250" value="0" />
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Lokal, ZUS szefa, księgowa, media (netto)</span>
+          <span class="ctrl-val" id="out-fixedNet">0 zł</span>
+        </div>
+        <input type="range" id="fixedNet" min="0" max="25000" step="250" value="0" />
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Podatek od zysku właściciela</span></div>
+        <select id="taxMode">
+          <option value="0.21">Skala podatkowa (12% PIT + 9% zdrowotna = 21.0%)</option>
+          <option value="0.239" selected>Podatek liniowy (19% PIT + 4.9% zdrowotna = 23.9%)</option>
+          <option value="0.2629">Mały CIT 9% + 19% dywidenda (26.29%)</option>
+          <option value="0.3439">Standard CIT 19% + 19% dywidenda (34.39%)</option>
+          <option value="0.371">Drugi próg skali (32% PIT + 9% = 41% / efektywnie ~37%)</option>
+        </select>
+      </div>
+
+      <div class="sec-title">3. Handel: Narzut vs Marża &amp; VAT</div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Jak liczysz zarobek na towarze?</span></div>
+        <div class="seg three" id="tradeModeSeg">
+          <button type="button" data-val="markup" class="active">Narzut (x1.3)</button>
+          <button type="button" data-val="margin">Marża (%)</button>
+          <button type="button" data-val="service">Usługa 100%</button>
+        </div>
+      </div>
+
+      <div class="ctrl" id="rateSliderWrap">
+        <div class="ctrl-head">
+          <span id="rateLabel">Stawka narzutu na zakup</span>
+          <span class="ctrl-val" id="out-tradePct">30%</span>
+        </div>
+        <input type="range" id="tradePct" min="5" max="100" step="1" value="30" />
+        <div class="mini-note" id="tradeFormulaNote"></div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Stawka VAT sprzedaży</span></div>
+        <select id="vatRate">
+          <option value="0.23" selected>23% VAT (standard w Polsce)</option>
+          <option value="0.08">8% VAT</option>
+          <option value="0.00">0% / Zwolniony z VAT</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><span>VAT od zakupu towaru (odliczenie)</span></div>
+        <div class="seg" id="vatDeductSeg">
+          <button type="button" data-val="yes" class="active">Odliczam z faktury</button>
+          <button type="button" data-val="no">Brak odliczenia VAT</button>
+        </div>
+      </div>
+
+      <div class="sec-title">4. Wiaderko 1–30 &amp; Terminy Płatności</div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Gotówka na start w wiaderku (Dzień 1)</span>
+          <span class="ctrl-val" id="out-bucketStart">10 000 zł</span>
+        </div>
+        <input type="range" id="bucketStart" min="0" max="300000" step="1000" value="10000" />
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Termin płatności dla klientów (dni)</span>
+          <span class="ctrl-val" id="out-recvDays">0 dni</span>
+        </div>
+        <input type="range" id="recvDays" min="0" max="60" step="7" value="0" />
+        <div class="mini-note">0 dni = gotówka/karta wpływa równomiernie 1–30</div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Poślizg klientów (tygodnie spóźnienia)</span>
+          <span class="ctrl-val" id="out-slipWeeks">1 tydz. (+7d)</span>
+        </div>
+        <input type="range" id="slipWeeks" min="0" max="8" step="1" value="1" />
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Kredyt u hurtowni / dostawcy (dni)</span>
+          <span class="ctrl-val" id="out-payDays">0 dni</span>
+        </div>
+        <input type="range" id="payDays" min="0" max="45" step="7" value="0" />
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Koszt pieniądza (kredyt/faktoring % rocznie)</span>
+          <span class="ctrl-val" id="out-capCost">12%</span>
+        </div>
+        <input type="range" id="capCost" min="0" max="36" step="1" value="12" />
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="action-btn" onclick="autoFillSafeBucket()">Dobierz bezpieczny start wiaderka</button>
+      </div>
+    </aside>
+
+    <!-- MAIN VISUALS -->
+    <main class="main-col">
+      <!-- TOP KPI CARDS -->
+      <section class="kpi-grid">
+        <div class="glass kpi c-cyan">
+          <div class="kpi-label">Wymagany obrót brutto (KASA)</div>
+          <div class="kpi-val" id="kpi-grossSales">0 zł</div>
+          <div class="kpi-sub" id="kpi-netSalesSub">Netto: 0 zł</div>
+        </div>
+        <div class="glass kpi c-green">
+          <div class="kpi-label">Kasa na rękę vs Państwo</div>
+          <div class="kpi-val" id="kpi-takeHome">0 zł</div>
+          <div class="kpi-sub" id="kpi-taxWedgeSub">ZUS + PIT + CIT + VAT: 0 zł</div>
+        </div>
+        <div class="glass kpi c-amber">
+          <div class="kpi-label">Dziura w wiaderku (Zamrożone)</div>
+          <div class="kpi-val" id="kpi-frozenCash">0 zł</div>
+          <div class="kpi-sub" id="kpi-bucketStatusSub">Min. stan wiaderka: 0 zł</div>
+        </div>
+        <div class="glass kpi c-rose">
+          <div class="kpi-label">Koszt poślizgów (łącznie / 1 tydz.)</div>
+          <div class="kpi-val" id="kpi-slipLoss">0 zł</div>
+          <div class="kpi-sub" id="kpi-slipSub">1 tydzień poślizgu = 0 zł</div>
+        </div>
+      </section>
+
+      <!-- PYRAMID + BUCKET VISUALS -->
+      <section class="two-col">
+        <!-- PIRAMIDA POZIOMÓW -->
+        <div class="glass">
+          <div class="card-h">
+            <h2>Piramida Obrotu — Poziomy od Celu do Kasy</h2>
+            <span class="pill" id="pyr-badge">Realna marża: 23.08%</span>
+          </div>
+          <div class="pyramid-wrap" id="pyramidContainer"></div>
+          <div class="myth-box" id="mythBox"></div>
+        </div>
+
+        <!-- WIADERKO 1-30 + WYKRES PŁYNNOŚCI -->
+        <div class="glass">
+          <div class="card-h">
+            <h2>Wiaderko Płynności (Cykl 1–30 i Dni 1–60)</h2>
+            <span class="pill" id="bucketPill">Płynność OK</span>
+          </div>
+
+          <div class="bucket-row">
+            <div class="bucket-svg-wrap" id="bucketVisual"></div>
+            <div class="bucket-stats">
+              <div class="mini-stat">
+                <div class="ml">Wypływy z wiaderka / msc</div>
+                <div class="mv" id="stat-outflow">0 zł</div>
+              </div>
+              <div class="mini-stat">
+                <div class="ml">Luka gotówkowa (dni)</div>
+                <div class="mv" id="stat-gapDays">0 dni</div>
+              </div>
+              <div class="mini-stat">
+                <div class="ml">Najniższy poziom (Dzień X)</div>
+                <div class="mv" id="stat-minBucket">0 zł</div>
+              </div>
+              <div class="mini-stat">
+                <div class="ml">Utracona rotacja marży / msc</div>
+                <div class="mv" id="stat-oppLoss">0 zł</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-caption">
+              <span>Symulacja salda wiaderka w dniach <strong>1..60</strong> (wypłata: dz. 10, ZUS/PIT: dz. 15/20, VAT: dz. 25)</span>
+              <span id="chartNote"></span>
+            </div>
+            <svg id="cashflowSvg" viewBox="0 0 640 215" style="width:100%; height:auto; display:block;"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABELA POŚLIZGÓW TYDZIEŃ PO TYGODNIU -->
+      <section class="glass">
+        <div class="card-h">
+          <h2>Jak każdy kolejny tydzień poślizgu zjada wiaderko i zysk</h2>
+          <span class="pill warn" id="weeklyTableBadge">Strata co 7 dni spóźnienia</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Poślizg klientów</th>
+                <th>Łączne opóźnienie wpływu</th>
+                <th>Zamrożony kapitał (dziura w wiaderku)</th>
+                <th>Min. saldo w wiaderku (przy Twoim starcie)</th>
+                <th>Koszt pieniądza / msc (kredyt/faktoring)</th>
+                <th>Utracona marża z blokady rotacji / msc</th>
+                <th>Łączny „podatek od poślizgu” / rok</th>
+              </tr>
+            </thead>
+            <tbody id="slipTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PRZYKŁAD LICZENIA KROK PO KROKU -->
+      <section class="glass">
+        <div class="card-h">
+          <h2>Przykład liczenia wg realnych przepływów pieniężnych (case: 6 000 zł + narzut 30% + VAT 23%)</h2>
+          <span class="pill ok">Stawki PL 2026</span>
+        </div>
+        <p class="mini-note" style="margin-top:0; font-size:0.84rem; color:#cbd5e1;">
+          Dlaczego na proste pytanie <em>„ile trzeba zrobić obrotu na opłacenie 1 pracownika za 6k przy 30% marży”</em> odpowiedź z głowy (<strong>3 &times; 6k = 18 000 zł</strong>) jest błędna ponad trzykrotnie:
+        </p>
+
+        <div class="proof-grid">
+          <div class="proof-card">
+            <h3><span class="step-badge">1</span> Ile zostaje z 6 000 zł na etacie?</h3>
+            <ul>
+              <li><strong>Gdy 6 000,00 zł to koszt całkowity pracodawcy (brutto-brutto):</strong> brutto na umowie wynosi <strong>4 980,08 zł</strong> (firma dopłaca 20,48% ZUS = 1 019,92 zł). Po potrąceniu ZUS pracownika (13,71%), zdrowotnej (9%) i PIT (12%) pracownik dostaje na rękę <strong>3 724,55 zł</strong>. Do państwa trafia <strong>2 275,45 zł (37,92%)</strong>.</li>
+              <li><strong>Gdy 6 000,00 zł jest zapisane jako brutto na umowie:</strong> całkowity koszt firmy rośnie do <strong>7 228,80 zł</strong>, a pracownik ma na rękę <strong>4 420,43 zł</strong> (państwo zabiera <strong>2 808,37 zł</strong>, czyli <strong>38,85%</strong>).</li>
+            </ul>
+          </div>
+
+          <div class="proof-card">
+            <h3><span class="step-badge">2</span> Pułapka: 100 &times; 1,3 = 130 &times; 1,23 VAT</h3>
+            <ul>
+              <li>Kupujesz towar za <strong>100 zł netto</strong> (123 zł brutto) i dodajesz <strong>&times; 1,30</strong> = sprzedajesz za <strong>130 zł netto</strong> (<strong>159,90 zł brutto</strong> na kasie).</li>
+              <li>To jest <strong>30% narzutu</strong>, ale tylko <strong>23,08% prawdziwej marży</strong> (30 / 130). Prawdziwa marża 30% od ceny sprzedaży wymaga ceny 142,86 zł netto (narzut 42,86%).</li>
+              <li>Z każdej setki: 29,90 zł VAT należnego minus 23,00 zł VAT z zakupu = <strong>6,90 zł VAT do oddania do US</strong>, a w firmie na koszty zostaje <strong>30,00 zł netto</strong>.</li>
+            </ul>
+          </div>
+
+          <div class="proof-card">
+            <h3><span class="step-badge">3</span> Ile realnie trzeba nabić na kasie?</h3>
+            <ul>
+              <li><strong>Wyjście na Z E R O (sam etat 6 000 zł, zero zł dla właściciela, zero czynszu):</strong> przy <code>100 &times; 1,3</code> trzeba kupić towar za <strong>20 000 zł netto</strong> (24 600 zł brutto) i sprzedać go za <strong>26 000 zł netto = 31 980 zł obrotu brutto na kasie</strong> (plus 1 380 zł VAT do US). Przy 6k brutto z umowy: aż <strong>38 530 zł brutto</strong>.</li>
+              <li><strong>Aby właścicielowi zostało jeszcze 3 500 zł na rękę po podatku</strong> (np. liniowy 19% + 4,9% zdrowotnej lub mały CIT 9% + 19% dywidendy, nadal przy 0 zł czynszu): potrzeba ~10 600–10 750 zł zysku przed podatkiem, czyli <strong>56 494 – 57 289 zł obrotu brutto na kasie miesięcznie</strong>.</li>
+            </ul>
+          </div>
+
+          <div class="proof-card">
+            <h3><span class="step-badge">4</span> Wiaderko płynności 1–30 i koszt poślizgu</h3>
+            <ul>
+              <li>W firmie nie płacisz „papierowym zyskiem”, tylko gotówką z wiaderka: <strong>10.</strong> schodzi wypłata netto, <strong>15.</strong> ZUS, <strong>20.</strong> zaliczka PIT/CIT i lokal, <strong>25.</strong> VAT od wystawionych faktur (nawet jeśli klient jeszcze nie zapłacił!).</li>
+              <li>Jeśli kasa nie wpływa równomiernie 1–30, tylko pojawiają się poślizgi: przy obrocie 31 980 zł <strong>każdy 1 tydzień poślizgu (+7 dni = 23,3% cyklu) zamraża 7 462 zł gotówki</strong>.</li>
+              <li>W sklepie z kosztem lokalu 3 000 zł i wypłatą 3 500 zł dla właściciela (obrót 72 484 zł) już 7 dni terminu + 1 tydzień poślizgu zamraża <strong>33 826 zł</strong> i przy buforze 25k robi debet w <strong>12. dniu miesiąca</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="proof-summary">
+          <span>
+            <strong>Wniosek praktyczny:</strong> Samo liczenie „koszt etatu / marża” w Excelu pomija klin ZUS+PIT, różnicę między narzutem a marżą, VAT w obrocie brutto oraz dziurę płynnościową między 10./15./25. dniem miesiąca a spływem faktur.
+          </span>
+          <button type="button" class="action-btn" onclick="applyPreset('ln_zero', document.querySelector('.preset-btn'))">Załaduj wariant „6k + 0 zł dla szefa”</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+  const state = {
+    empCount: 1,
+    empMode: "employer", // "employer" (brutto-brutto) | "gross" (brutto na umowie)
+    empPay: 6000,
+    ownerNet: 0,
+    fixedNet: 0,
+    taxMode: 0.239,
+    tradeMode: "markup", // "markup" | "margin" | "service"
+    tradePct: 30,
+    vatRate: 0.23,
+    vatDeduct: "yes",
+    bucketStart: 10000,
+    recvDays: 0,
+    slipWeeks: 1,
+    payDays: 0,
+    capCost: 12
+  };
+
+  function fmt(val, dec = 0) {
+    return val.toLocaleString("pl-PL", {
+      minimumFractionDigits: dec,
+      maximumFractionDigits: dec
+    }) + " zł";
+  }
+
+  function calcEmployee2026(pay, mode) {
+    // 2026 UoP standard: ZUS pracodawcy 20.48% (9.76+6.50+1.67+2.45+0.10), ZUS prac. 13.71%, zdrowotna 9%, KUP 250, kwota zmniej. 300, PIT 12%
+    const gross = mode === "employer" ? pay / 1.2048 : pay;
+    const employerCost = mode === "employer" ? pay : pay * 1.2048;
+    const empZus = gross * 0.1371;
+    const healthBase = Math.max(0, gross - empZus);
+    const health = healthBase * 0.09;
+    const pitBase = Math.max(0, Math.round(gross - empZus - 250));
+    const pit = Math.max(0, Math.round(pitBase * 0.12 - 300));
+    const net = gross - empZus - health - pit;
+    const stateTake = employerCost - net;
+    return { gross, employerCost, net, stateTake };
+  }
+
+  function computeModel(s) {
+    const emp = calcEmployee2026(s.empPay, s.empMode);
+    const totalEmpCost = emp.employerCost * s.empCount;
+    const totalEmpNet = emp.net * s.empCount;
+    const totalEmpStateTake = emp.stateTake * s.empCount;
+
+    // Owner profit before income/health tax
+    const ownerGrossProfit = s.ownerNet > 0 ? s.ownerNet / (1 - s.taxMode) : 0;
+    const ownerTax = ownerGrossProfit - s.ownerNet;
+
+    // Required trading gross profit (before goods cost, covers fixed + employees + owner pre-tax)
+    const requiredMarginProfit = totalEmpCost + s.fixedNet + ownerGrossProfit;
+
+    let effectiveMargin = 1.0;
+    if (s.tradeMode === "markup") {
+      const m = s.tradePct / 100;
+      effectiveMargin = m / (1 + m); // 100 * 1.3 = 130 => 30/130 = 23.077%
+    } else if (s.tradeMode === "margin") {
+      effectiveMargin = Math.min(0.95, s.tradePct / 100);
+    } else {
+      effectiveMargin = 1.0;
+    }
+
+    let cogsNet = 0;
+    let netSales = 0;
+    let vatOutput = 0;
+    let vatInput = 0;
+    let vatPayable = 0;
+    let grossSales = 0;
+
+    if (s.vatDeduct === "no" && s.tradeMode !== "service" && s.vatRate > 0) {
+      // Kupujesz bez VAT (lub nie odliczasz), sprzedajesz z VAT-em -> oddajesz cały VAT od sprzedaży
+      // netSales - cogsNet = requiredMarginProfit, przy czym cogsNet = kupno brutto/bez-VAT
+      netSales = effectiveMargin > 0 ? requiredMarginProfit / effectiveMargin : 0;
+      cogsNet = netSales - requiredMarginProfit;
+      vatOutput = netSales * s.vatRate;
+      vatInput = 0;
+      vatPayable = vatOutput;
+      grossSales = netSales * (1 + s.vatRate);
+    } else {
+      netSales = effectiveMargin > 0 ? requiredMarginProfit / effectiveMargin : 0;
+      cogsNet = s.tradeMode === "service" ? 0 : netSales - requiredMarginProfit;
+      vatOutput = netSales * s.vatRate;
+      vatInput = cogsNet * s.vatRate;
+      vatPayable = Math.max(0, vatOutput - vatInput);
+      grossSales = netSales * (1 + s.vatRate);
+    }
+
+    const cogsCashOut = s.vatDeduct === "yes" ? cogsNet * (1 + s.vatRate) : cogsNet;
+    const monthlyCashOut = cogsCashOut + totalEmpCost + s.fixedNet + ownerGrossProfit + vatPayable;
+
+    return {
+      emp,
+      totalEmpCost,
+      totalEmpNet,
+      totalEmpStateTake,
+      ownerGrossProfit,
+      ownerTax,
+      requiredMarginProfit,
+      effectiveMargin,
+      cogsNet,
+      cogsCashOut,
+      netSales,
+      vatOutput,
+      vatInput,
+      vatPayable,
+      grossSales,
+      monthlyCashOut
+    };
+  }
+
+  function simulateBucket(model, s, slipWeeksOverride = null) {
+    const slipWeeks = slipWeeksOverride !== null ? slipWeeksOverride : s.slipWeeks;
+    const totalDelayDays = s.recvDays + slipWeeks * 7;
+    const netGapDays = Math.max(0, totalDelayDays - s.payDays);
+
+    // Prosta analityczna dziura w wiaderku (zamrożona gotówka przez poślizg + terminy vs dostawcy)
+    const frozenCash = model.monthlyCashOut * (netGapDays / 30);
+
+    // Koszt pieniądza (finansowanie dziury rocznie / 12) + utracona rotacja marży na zablokowanym towarze/kapitale
+    const financingMonthly = frozenCash * ((s.capCost / 100) / 12);
+    // Utracona zdolność rotacji: zamrożona kasa mogłaby obracać się co 30 dni po efektywnej marży
+    const lostTurnoverMonthly = model.cogsNet > 0
+      ? Math.min(model.cogsNet, frozenCash * 0.65) * (s.tradeMode === "markup" ? s.tradePct / 100 : model.effectiveMargin) * (7 / 30) * slipWeeks
+      : frozenCash * 0.04 * (slipWeeks / 4);
+    const totalMonthlyLoss = financingMonthly + (slipWeeks > 0 ? lostTurnoverMonthly : 0);
+
+    // 60-dniowa symulacja wiaderka dzień po dniu (2 pełne cykle 1-30)
+    // Dzień sprzedaży d: klient płaci w dniu d + totalDelayDays
+    // Dostawca towaru: płacimy codziennie w dniu d + s.payDays (uśredniona partia towaru)
+    // Sztywne wypływy w każdym miesiącu:
+    //   dz. 10 (i 40): wypłata netto pracowników
+    //   dz. 15 (i 45): ZUS pracowników + pracodawcy
+    //   dz. 20 (i 50): zaliczka PIT/CIT właściciela + koszty stałe
+    //   dz. 25 (i 55): VAT do zapłaty do US (od faktur z poprzedniego miesiąca; w msc 1 zakładamy normalny rozruch od połowy albo pełny cykl ciągły!)
+    const dailyInflowInvoice = model.grossSales / 30;
+    const dailyCogsOut = model.cogsCashOut / 30;
+    const days = [];
+    let balance = s.bucketStart;
+    let minBalance = balance;
+    let minDay = 1;
+    let firstNegativeDay = null;
+
+    // Zakładamy ciągłość firmy albo pełne zaksięgowanie: przy t=1..60 z wpływami opóźnionymi o totalDelayDays
+    // Żeby uczciwie pokazać wpływ samego terminu płatności + poślizgu od Dnia 1:
+    // Jeśli opóźnienie = 0 (wpływy 1-30 na bieżąco), kasa wpływa każdego dnia od d=1.
+    // Jeśli opóźnienie > 0, faktury wystawiane od dnia 1 zaczynają spływać dopiero w dniu 1 + totalDelayDays!
+    for (let d = 1; d <= 60; d++) {
+      let delta = 0;
+
+      // Wpływy z faktur wystawionych w dniach 1..60 po odczekaniu (recvDays + slipWeeks*7)
+      const invoiceOriginDay = d - totalDelayDays;
+      if (invoiceOriginDay >= 1) {
+        delta += dailyInflowInvoice;
+      }
+
+      // Wypływ za zakup towaru po uwzględnieniu terminu u dostawcy
+      const cogsOriginDay = d - s.payDays;
+      if (cogsOriginDay >= 1) {
+        delta -= dailyCogsOut;
+      }
+
+      const dom = ((d - 1) % 30) + 1;
+      if (dom === 10) delta -= model.totalEmpNet;
+      if (dom === 15) delta -= (model.totalEmpCost - model.totalEmpNet);
+      if (dom === 20) delta -= (s.fixedNet + model.ownerTax + s.ownerNet);
+      if (dom === 25) delta -= model.vatPayable;
+
+      balance += delta;
+      if (balance < minBalance) {
+        minBalance = balance;
+        minDay = d;
+      }
+      if (firstNegativeDay === null && balance < 0) {
+        firstNegativeDay = d;
+      }
+      days.push({ day: d, balance });
+    }
+
+    return {
+      totalDelayDays,
+      netGapDays,
+      frozenCash,
+      financingMonthly,
+      lostTurnoverMonthly,
+      totalMonthlyLoss,
+      minBalance,
+      minDay,
+      firstNegativeDay,
+      days
+    };
+  }
+
+  function renderPyramid(m, s) {
+    const netHands = m.totalEmpNet + s.ownerNet;
+    const taxWedge = m.totalEmpStateTake + m.ownerTax;
+    const layers = [
+      {
+        name: "1. Czysta kasa na rękę (Pracownik + Właściciel)",
+        desc: `Pracownik netto: ${fmt(m.totalEmpNet)} | Właściciel netto: ${fmt(s.ownerNet)}`,
+        val: netHands,
+        color: "rgba(16, 185, 129, 0.22)",
+        border: "rgba(16, 185, 129, 0.55)",
+        w: 38
+      },
+      {
+        name: "2. + Klin podatkowy (ZUS, Zdrowotna, PIT/CIT)",
+        desc: `ZUS+PIT prac.: ${fmt(m.totalEmpStateTake)} | Podatek szefa: ${fmt(m.ownerTax)}`,
+        val: taxWedge,
+        color: "rgba(245, 158, 11, 0.20)",
+        border: "rgba(245, 158, 11, 0.5)",
+        w: 52
+      }
+    ];
+
+    if (s.fixedNet > 0) {
+      layers.push({
+        name: "3. + Koszty stałe firmy (lokal, media, księgowość)",
+        desc: "Musi zostać zapłacone zanim zarobisz pierwszą złotówkę",
+        val: s.fixedNet,
+        color: "rgba(168, 85, 247, 0.20)",
+        border: "rgba(168, 85, 247, 0.5)",
+        w: 66
+      });
+    }
+
+    if (m.cogsNet > 0) {
+      layers.push({
+        name: (s.fixedNet > 0 ? "4" : "3") + ". + Zakup towaru netto (hurtownia)",
+        desc: `Realna marża: ${(m.effectiveMargin * 100).toFixed(2)}% od sprzedaży netto`,
+        val: m.cogsNet,
+        color: "rgba(99, 102, 241, 0.22)",
+        border: "rgba(129, 140, 248, 0.55)",
+        w: 82
+      });
+    }
+
+    const vatIdx = layers.length + 1;
+    layers.push({
+      name: `${vatIdx}. + VAT należny na fakturze/paragonie (${(s.vatRate * 100).toFixed(0)}%)`,
+      desc: `VAT do oddania do US (25.): ${fmt(m.vatPayable)} (po odliczeniu ${fmt(m.vatInput)} z zakupu)`,
+      val: m.vatOutput,
+      color: "rgba(244, 63, 94, 0.18)",
+      border: "rgba(244, 63, 94, 0.5)",
+      w: 92
+    });
+
+    layers.push({
+      name: "PODSTAWA PIRAMIDY: WYMAGANY OBRÓT BRUTTO (KASA)",
+      desc: `Tyle pieniędzy klienci muszą zostawić na kasie miesięcznie (Netto: ${fmt(m.netSales)})`,
+      val: m.grossSales,
+      color: "linear-gradient(90deg, rgba(56, 189, 248, 0.26), rgba(129, 140, 248, 0.26))",
+      border: "rgba(56, 189, 248, 0.75)",
+      w: 100
+    });
+
+    const container = document.getElementById("pyramidContainer");
+    container.innerHTML = layers.map(l => {
+      const share = m.grossSales > 0 ? ((l.val / m.grossSales) * 100).toFixed(1) : "0.0";
+      return `
+        <div class="pyr-layer" style="width:${l.w}%; background:${l.color}; border-color:${l.border};">
+          <div class="pyr-name">
+            <span>${l.name}</span>
+            <span class="pyr-desc">${l.desc}</span>
+          </div>
+          <div class="pyr-amt">
+            ${fmt(l.val, 0)}
+            <span class="pyr-share">${share}% obrotu</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("pyr-badge").textContent =
+      s.tradeMode === "service"
+        ? "Usługa: 100% marży"
+        : `Marża realna: ${(m.effectiveMargin * 100).toFixed(2)}%`;
+
+    // Porównanie z naiwnym mnożnikiem 3x
+    const naive3x = (m.totalEmpCost + s.fixedNet + s.ownerNet) / 0.3;
+    const diff = m.grossSales - naive3x;
+    const mythBox = document.getElementById("mythBox");
+    if (s.tradeMode === "markup") {
+      mythBox.innerHTML = `
+        <strong>Pułapka myślenia „na skróty”:</strong> Intuicyjnie wiele osób liczy <em>„koszty ${fmt(m.totalEmpCost + s.fixedNet)} / 30% = ~${fmt(naive3x)} obrotu”</em>.
+        Ale <strong>100 &times; 1.3 = 130</strong> to <strong>30% narzutu</strong> (czyli tylko <strong>23.08%</strong> marży!), a do tego dochodzi <strong>VAT ${(s.vatRate * 100).toFixed(0)}%</strong> i podatek właściciela.
+        Realnie na kasie musi przejść <strong>${fmt(m.grossSales)}</strong> — aż o <strong>${fmt(Math.max(0, diff))} więcej</strong> niż z prostego rachunku z głowy!
+      `;
+    } else {
+      mythBox.innerHTML = `
+        <strong>Składanie poziomami:</strong> Nawet przy pełnej marży <strong>${(m.effectiveMargin * 100).toFixed(1)}%</strong>, po doliczeniu ZUS pracodawcy, podatku dochodowego i <strong>${(s.vatRate * 100).toFixed(0)}% VAT</strong>,
+        na samo pokrycie celów na kasie musi wpłynąć <strong>${fmt(m.grossSales)}</strong> miesięcznie.
+      `;
+    }
+  }
+
+  function renderBucketVisual(sim, s) {
+    const start = s.bucketStart;
+    const minB = sim.minBalance;
+    const fillPct = start > 0 ? Math.max(0, Math.min(100, (minB / Math.max(start, 1)) * 100)) : 0;
+    const isNegative = minB < 0;
+    const pill = document.getElementById("bucketPill");
+
+    if (minB < 0) {
+      pill.className = "pill bad";
+      pill.textContent = `Dziura od dnia ${sim.firstNegativeDay}!`;
+    } else if (minB < start * 0.25 || start === 0) {
+      pill.className = "pill warn";
+      pill.textContent = "Na styk / Cienki bufor";
+    } else {
+      pill.className = "pill ok";
+      pill.textContent = "Wiaderko bezpieczne";
+    }
+
+    const liquidColor = isNegative ? "#f43f5e" : (fillPct < 25 ? "#f59e0b" : "#10b981");
+    const liquidHeight = isNegative ? 12 : Math.round(fillPct * 0.92);
+    const liquidY = 128 - liquidHeight;
+
+    document.getElementById("bucketVisual").innerHTML = `
+      <svg viewBox="0 0 140 155" width="136" height="150">
+        <defs>
+          <clipPath id="bClip">
+            <polygon points="22,26 118,26 106,132 34,132" />
+          </clipPath>
+        </defs>
+        <path d="M 30 26 Q 70 -4 110 26" fill="none" stroke="#64748b" stroke-width="3" />
+        <polygon points="22,26 118,26 106,132 34,132" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="2.2" />
+        <rect x="20" y="${liquidY}" width="100" height="${liquidHeight + 6}" fill="${liquidColor}" opacity="0.72" clip-path="url(#bClip)" />
+        <ellipse cx="70" cy="26" rx="48" ry="7" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="70" y="79" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">${isNegative ? "DEBET!" : Math.round(fillPct) + "%"}</text>
+        <text x="70" y="96" text-anchor="middle" fill="#e2e8f0" font-size="10">${fmt(minB, 0)}</text>
+        <text x="70" y="148" text-anchor="middle" fill="#94a3b8" font-size="10">Min. poziom (dz. ${sim.minDay})</text>
+      </svg>
+    `;
+  }
+
+  function renderCashflowChart(sim) {
+    const svg = document.getElementById("cashflowSvg");
+    const pts = sim.days;
+    const W = 640, H = 215, PAD_L = 56, PAD_R = 14, PAD_T = 16, PAD_B = 28;
+    const innerW = W - PAD_L - PAD_R;
+    const innerH = H - PAD_T - PAD_B;
+
+    const vals = pts.map(p => p.balance);
+    let minV = Math.min(0, ...vals);
+    let maxV = Math.max(1000, ...vals);
+    if (maxV === minV) maxV = minV + 1000;
+    const padSpan = (maxV - minV) * 0.1;
+    minV -= padSpan * 0.5;
+    maxV += padSpan * 0.5;
+
+    const xOf = d => PAD_L + ((d - 1) / 59) * innerW;
+    const yOf = v => PAD_T + ((maxV - v) / (maxV - minV)) * innerH;
+    const zeroY = yOf(0);
+
+    const pathD = pts.map((p, idx) =>
+      `${idx === 0 ? "M" : "L"}${xOf(p.day).toFixed(1)},${yOf(p.balance).toFixed(1)}`
+    ).join(" ");
+
+    const areaD = `${pathD} L${xOf(60).toFixed(1)},${zeroY.toFixed(1)} L${xOf(1).toFixed(1)},${zeroY.toFixed(1)} Z`;
+
+    const markers = [10, 15, 20, 25, 30, 40, 45, 50, 55, 60];
+    const gridLines = markers.map(d => {
+      const x = xOf(d).toFixed(1);
+      const isMonth = d === 30 || d === 60;
+      return `<line x1="${x}" y1="${PAD_T}" x2="${x}" y2="${H - PAD_B}" stroke="${isMonth ? 'rgba(56,189,248,0.35)' : 'rgba(148,163,184,0.12)'}" stroke-dasharray="${isMonth ? '' : '3,3'}" />` +
+        `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="9.5">dz.${d}</text>`;
+    }).join("");
+
+    const yTicks = [maxV, 0, minV].map(v => {
+      const y = yOf(v).toFixed(1);
+      const lbl = Math.round(v / 1000) + "k";
+      return `<text x="${PAD_L - 6}" y="${parseFloat(y) + 3}" text-anchor="end" fill="#94a3b8" font-size="9.5">${lbl}</text>`;
+    }).join("");
+
+    const lineColor = sim.minBalance < 0 ? "#fb7185" : "#34d399";
+    const fillCol = sim.minBalance < 0 ? "rgba(244,63,94,0.18)" : "rgba(16,185,129,0.18)";
+
+    svg.innerHTML = `
+      ${gridLines}
+      ${yTicks}
+      <line x1="${PAD_L}" y1="${zeroY.toFixed(1)}" x2="${W - PAD_R}" y2="${zeroY.toFixed(1)}" stroke="rgba(244,63,94,0.65)" stroke-width="1.2" stroke-dasharray="4,3" />
+      <path d="${areaD}" fill="${fillCol}" />
+      <path d="${pathD}" fill="none" stroke="${lineColor}" stroke-width="2.4" stroke-linejoin="round" />
+      <circle cx="${xOf(sim.minDay).toFixed(1)}" cy="${yOf(sim.minBalance).toFixed(1)}" r="4.5" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5" />
+    `;
+
+    document.getElementById("chartNote").textContent =
+      sim.firstNegativeDay
+        ? `Pod kreską od dnia ${sim.firstNegativeDay} (brakuje ${fmt(Math.abs(sim.minBalance), 0)})`
+        : `Wszystkie płatności 1–60 pokryte z bufora`;
+  }
+
+  function renderSlipTable(model, s) {
+    const tbody = document.getElementById("slipTableBody");
+    const rows = [0, 1, 2, 3, 4, 6, 8].map(w => {
+      const sim = simulateBucket(model, s, w);
+      const isCurrent = w === s.slipWeeks;
+      const isNeg = sim.minBalance < 0;
+      const annualLoss = sim.totalMonthlyLoss * 12;
+      return `
+        <tr class="${isCurrent ? "highlight" : ""} ${isNeg ? "danger-row" : ""}">
+          <td>${w === 0 ? "0 tyg. (w terminie)" : `+${w} tyg. (${w * 7} dni spóźnienia)`}</td>
+          <td>${sim.totalDelayDays} dni (luka ${sim.netGapDays} dni)</td>
+          <td>${fmt(sim.frozenCash, 0)}</td>
+          <td>${fmt(sim.minBalance, 0)}</td>
+          <td>${fmt(sim.financingMonthly, 0)}</td>
+          <td>${fmt(sim.lostTurnoverMonthly, 0)}</td>
+          <td>${fmt(annualLoss, 0)} / rok</td>
+        </tr>
+      `;
+    }).join("");
+    tbody.innerHTML = rows;
+  }
+
+  function updateUI() {
+    // Sync labels
+    document.getElementById("out-empCount").textContent = state.empCount;
+    document.getElementById("out-empPay").textContent = fmt(state.empPay, 0);
+    document.getElementById("out-ownerNet").textContent = fmt(state.ownerNet, 0);
+    document.getElementById("out-fixedNet").textContent = fmt(state.fixedNet, 0);
+    document.getElementById("out-tradePct").textContent = `${state.tradePct}%`;
+    document.getElementById("out-bucketStart").textContent = fmt(state.bucketStart, 0);
+    document.getElementById("out-recvDays").textContent = state.recvDays === 0 ? "0 dni (1–30)" : `${state.recvDays} dni`;
+    document.getElementById("out-slipWeeks").textContent = state.slipWeeks === 0 ? "0 tyg. (brak)" : `+${state.slipWeeks} tyg. (+${state.slipWeeks * 7}d)`;
+    document.getElementById("out-payDays").textContent = `${state.payDays} dni`;
+    document.getElementById("out-capCost").textContent = `${state.capCost}%`;
+
+    const model = computeModel(state);
+    const sim = simulateBucket(model, state);
+    const simPlusOne = simulateBucket(model, state, state.slipWeeks + 1);
+    const simZero = simulateBucket(model, state, 0);
+    const oneWeekIncremental = Math.max(0, simPlusOne.totalMonthlyLoss - sim.totalMonthlyLoss);
+
+    // Employee breakdown text
+    if (state.empCount > 0) {
+      document.getElementById("empBreakdownNote").textContent =
+        `1 os.: umowa ${fmt(model.emp.gross, 0)} brutto -> na rękę ${fmt(model.emp.net, 0)} | koszt firmy ${fmt(model.emp.employerCost, 0)}`;
+    } else {
+      document.getElementById("empBreakdownNote").textContent = "Jednoosobowo (0 pracowników)";
+    }
+
+    // Trade formula text
+    const rateWrap = document.getElementById("rateSliderWrap");
+    if (state.tradeMode === "service") {
+      rateWrap.style.opacity = "0.4";
+      document.getElementById("tradeFormulaNote").textContent = "Usługa: brak zakupu towaru (marża 100%)";
+    } else {
+      rateWrap.style.opacity = "1";
+      const vatMult = (1 + state.vatRate).toFixed(2);
+      if (state.tradeMode === "markup") {
+        const netOut = (100 * (1 + state.tradePct / 100)).toFixed(2);
+        const grossOut = (parseFloat(netOut) * (1 + state.vatRate)).toFixed(2);
+        document.getElementById("rateLabel").textContent = "Stawka narzutu na zakup";
+        document.getElementById("tradeFormulaNote").textContent =
+          `100 x ${(1 + state.tradePct / 100).toFixed(2)} = ${netOut} netto x ${vatMult} = ${grossOut} brutto (marża ${(model.effectiveMargin * 100).toFixed(2)}%)`;
+      } else {
+        const sellNet = (100 / (1 - state.tradePct / 100)).toFixed(2);
+        const grossOut = (parseFloat(sellNet) * (1 + state.vatRate)).toFixed(2);
+        document.getElementById("rateLabel").textContent = "Docelowa marża brutto";
+        document.getElementById("tradeFormulaNote").textContent =
+          `100 / ${(1 - state.tradePct / 100).toFixed(2)} = ${sellNet} netto x ${vatMult} = ${grossOut} brutto (narzut ${(100 / (1 - state.tradePct / 100) - 100).toFixed(1)}%)`;
+      }
+    }
+
+    // KPIs
+    document.getElementById("kpi-grossSales").textContent = fmt(model.grossSales, 0);
+    document.getElementById("kpi-netSalesSub").textContent =
+      `Netto: ${fmt(model.netSales, 0)} | Zakup towaru netto: ${fmt(model.cogsNet, 0)}`;
+
+    const takeHome = model.totalEmpNet + state.ownerNet;
+    const totalTaxes = model.totalEmpStateTake + model.ownerTax + model.vatPayable;
+    document.getElementById("kpi-takeHome").textContent = fmt(takeHome, 0);
+    document.getElementById("kpi-taxWedgeSub").textContent =
+      `Państwo bierze (ZUS+PIT/CIT+VAT do US): ${fmt(totalTaxes, 0)}`;
+
+    document.getElementById("kpi-frozenCash").textContent = fmt(sim.frozenCash, 0);
+    document.getElementById("kpi-bucketStatusSub").textContent =
+      sim.minBalance < 0
+        ? `Brakuje min. ${fmt(Math.abs(sim.minBalance), 0)} (dziura od dz. ${sim.firstNegativeDay})`
+        : `Najniższe saldo: ${fmt(sim.minBalance, 0)} (dzień ${sim.minDay})`;
+
+    document.getElementById("kpi-slipLoss").textContent = fmt(sim.totalMonthlyLoss, 0);
+    document.getElementById("kpi-slipSub").textContent =
+      `+1 tydz. poślizgu kosztuje ekstra ${fmt(oneWeekIncremental, 0)}/msc (${fmt(oneWeekIncremental * 12, 0)}/rok)`;
+
+    // Bucket stats
+    document.getElementById("stat-outflow").textContent = fmt(model.monthlyCashOut, 0);
+    document.getElementById("stat-gapDays").textContent = `${sim.netGapDays} dni`;
+    document.getElementById("stat-minBucket").textContent = fmt(sim.minBalance, 0);
+    document.getElementById("stat-oppLoss").textContent = fmt(sim.lostTurnoverMonthly, 0);
+
+    renderPyramid(model, state);
+    renderBucketVisual(sim, state);
+    renderCashflowChart(sim);
+    renderSlipTable(model, state);
+  }
+
+  function autoFillSafeBucket() {
+    const model = computeModel(state);
+    // Próbujemy przy starcie = 0 żeby znaleźć minimalny ujemny dołek
+    const savedStart = state.bucketStart;
+    state.bucketStart = 0;
+    const sim0 = simulateBucket(model, state);
+    const needed = Math.ceil(Math.max(0, -sim0.minBalance + 1000) / 1000) * 1000;
+    state.bucketStart = Math.min(300000, needed || savedStart);
+    document.getElementById("bucketStart").value = state.bucketStart;
+    updateUI();
+  }
+
+  function setSegmented(id, key) {
+    const box = document.getElementById(id);
+    box.querySelectorAll("button").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.val === state[key]);
+    });
+  }
+
+  function applyPreset(name, btnEl) {
+    document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+
+    if (name === "ln_zero") {
+      Object.assign(state, {
+        empCount: 1, empMode: "employer", empPay: 6000,
+        ownerNet: 0, fixedNet: 0, taxMode: 0.239,
+        tradeMode: "markup", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
+        bucketStart: 10000, recvDays: 0, slipWeeks: 1, payDays: 0, capCost: 12
+      });
+    } else if (name === "shop_real") {
+      Object.assign(state, {
+        empCount: 1, empMode: "employer", empPay: 6000,
+        ownerNet: 3500, fixedNet: 3000, taxMode: 0.239,
+        tradeMode: "markup", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
+        bucketStart: 25000, recvDays: 7, slipWeeks: 1, payDays: 0, capCost: 12
+      });
+    } else if (name === "slip_crisis") {
+      Object.assign(state, {
+        empCount: 2, empMode: "gross", empPay: 6000,
+        ownerNet: 5000, fixedNet: 4500, taxMode: 0.2629,
+        tradeMode: "markup", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
+        bucketStart: 30000, recvDays: 30, slipWeeks: 2, payDays: 7, capCost: 15
+      });
+    } else if (name === "service") {
+      Object.assign(state, {
+        empCount: 1, empMode: "employer", empPay: 6000,
+        ownerNet: 3500, fixedNet: 1500, taxMode: 0.239,
+        tradeMode: "service", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
+        bucketStart: 8000, recvDays: 14, slipWeeks: 1, payDays: 0, capCost: 12
+      });
+    }
+
+    // Sync controls to state
+    ["empCount", "empPay", "ownerNet", "fixedNet", "tradePct", "bucketStart", "recvDays", "slipWeeks", "payDays", "capCost"].forEach(id => {
+      document.getElementById(id).value = state[id];
+    });
+    document.getElementById("taxMode").value = String(state.taxMode);
+    document.getElementById("vatRate").value = state.vatRate.toFixed(2);
+    setSegmented("empModeSeg", "empMode");
+    setSegmented("tradeModeSeg", "tradeMode");
+    setSegmented("vatDeductSeg", "vatDeduct");
+    updateUI();
+  }
+
+  // Wire events
+  ["empCount", "empPay", "ownerNet", "fixedNet", "tradePct", "bucketStart", "recvDays", "slipWeeks", "payDays", "capCost"].forEach(id => {
+    document.getElementById(id).addEventListener("input", e => {
+      state[id] = Number(e.target.value);
+      updateUI();
+    });
+  });
+
+  document.getElementById("taxMode").addEventListener("change", e => {
+    state.taxMode = Number(e.target.value);
+    updateUI();
+  });
+
+  document.getElementById("vatRate").addEventListener("change", e => {
+    state.vatRate = Number(e.target.value);
+    updateUI();
+  });
+
+  [
+    ["empModeSeg", "empMode"],
+    ["tradeModeSeg", "tradeMode"],
+    ["vatDeductSeg", "vatDeduct"]
+  ].forEach(([segId, key]) => {
+    document.getElementById(segId).querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state[key] = btn.dataset.val;
+        setSegmented(segId, key);
+        updateUI();
+      });
+    });
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
