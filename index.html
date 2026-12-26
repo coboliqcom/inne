@@ -335,6 +335,12 @@
       border-color: rgba(244, 63, 94, 0.4);
     }
 
+    .pill.survive {
+      background: rgba(129, 140, 248, 0.2);
+      color: #c7d2fe;
+      border-color: rgba(129, 140, 248, 0.48);
+    }
+
     /* Pyramid Layers */
     .pyramid-wrap {
       display: flex;
@@ -508,6 +514,19 @@
 
     .action-btn:hover { background: rgba(16, 185, 129, 0.28); }
 
+    .action-btn.credit-btn {
+      background: rgba(129, 140, 248, 0.18);
+      border-color: rgba(129, 140, 248, 0.48);
+      color: #c7d2fe;
+    }
+
+    .action-btn.credit-btn:hover { background: rgba(129, 140, 248, 0.3); }
+
+    .mv.ok { color: #34d399; }
+    .mv.warn { color: #fbbf24; }
+    .mv.bad { color: #fb7185; }
+    .mv.info { color: #a5b4fc; }
+
     .proof-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -599,6 +618,7 @@
       <button class="preset-btn active" onclick="applyPreset('ln_zero', this)">Przykład z LN (6k + 0 zł dla szefa)</button>
       <button class="preset-btn" onclick="applyPreset('shop_real', this)">Sklep realny (6k etat + 3.5k szef + lokal)</button>
       <button class="preset-btn" onclick="applyPreset('slip_crisis', this)">Zator faktur (30 dni + 2 tyg. poślizgu)</button>
+      <button class="preset-btn" onclick="applyPreset('credit_survival', this)">Przetrwanie na kredycie (zator + limit)</button>
       <button class="preset-btn" onclick="applyPreset('service', this)">Czysta usługa (bez towaru)</button>
     </div>
   </div>
@@ -699,7 +719,7 @@
         </div>
       </div>
 
-      <div class="sec-title">4. Wiaderko 1–30 &amp; Terminy Płatności</div>
+      <div class="sec-title">4. Wiaderko 1–30, Terminy &amp; Kredyt Przetrwania</div>
 
       <div class="ctrl">
         <div class="ctrl-head">
@@ -707,6 +727,15 @@
           <span class="ctrl-val" id="out-bucketStart">10 000 zł</span>
         </div>
         <input type="range" id="bucketStart" min="0" max="300000" step="1000" value="10000" />
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>Linia kredytowa / limit przetrwania (tlen)</span>
+          <span class="ctrl-val" id="out-creditLimit">0 zł</span>
+        </div>
+        <input type="range" id="creditLimit" min="0" max="500000" step="1000" value="0" />
+        <div class="mini-note">Umożliwia przetrwanie dziury przed spływem należności kosztem odsetek</div>
       </div>
 
       <div class="ctrl">
@@ -744,6 +773,7 @@
 
       <div class="btn-row">
         <button type="button" class="action-btn" onclick="autoFillSafeBucket()">Dobierz bezpieczny start wiaderka</button>
+        <button type="button" class="action-btn credit-btn" onclick="autoFillMinCredit()">Dobierz min. kredyt przetrwania</button>
       </div>
     </aside>
 
@@ -811,12 +841,20 @@
                 <div class="ml">Utracona rotacja marży / msc</div>
                 <div class="mv" id="stat-oppLoss">0 zł</div>
               </div>
+              <div class="mini-stat">
+                <div class="ml">Min. kredyt na przetrwanie</div>
+                <div class="mv info" id="stat-minCredit">0 zł</div>
+              </div>
+              <div class="mini-stat">
+                <div class="ml">Odsetki kredytu (tlen / msc)</div>
+                <div class="mv" id="stat-creditCost">0 zł</div>
+              </div>
             </div>
           </div>
 
           <div class="chart-box">
             <div class="chart-caption">
-              <span>Symulacja salda wiaderka w dniach <strong>1..60</strong> (wypłata: dz. 10, ZUS/PIT: dz. 15/20, VAT: dz. 25)</span>
+              <span>Symulacja wiaderka w dniach <strong>1..60</strong> (10. wypłata, 15. ZUS, 20. PIT/lokal, 25. VAT; strefa pomarańczowa = tlen kredytowy)</span>
               <span id="chartNote"></span>
             </div>
             <svg id="cashflowSvg" viewBox="0 0 640 215" style="width:100%; height:auto; display:block;"></svg>
@@ -837,7 +875,8 @@
                 <th>Poślizg klientów</th>
                 <th>Łączne opóźnienie wpływu</th>
                 <th>Zamrożony kapitał (dziura w wiaderku)</th>
-                <th>Min. saldo w wiaderku (przy Twoim starcie)</th>
+                <th>Min. saldo własne w wiaderku</th>
+                <th>Min. kredyt na przetrwanie</th>
                 <th>Koszt pieniądza / msc (kredyt/faktoring)</th>
                 <th>Utracona marża z blokady rotacji / msc</th>
                 <th>Łączny „podatek od poślizgu” / rok</th>
@@ -885,20 +924,23 @@
           </div>
 
           <div class="proof-card">
-            <h3><span class="step-badge">4</span> Wiaderko płynności 1–30 i koszt poślizgu</h3>
+            <h3><span class="step-badge">4</span> Wiaderko przetrwania — należności, wypływy i tlen kredytowy</h3>
             <ul>
               <li>W firmie nie płacisz „papierowym zyskiem”, tylko gotówką z wiaderka: <strong>10.</strong> schodzi wypłata netto, <strong>15.</strong> ZUS, <strong>20.</strong> zaliczka PIT/CIT i lokal, <strong>25.</strong> VAT od wystawionych faktur (nawet jeśli klient jeszcze nie zapłacił!).</li>
-              <li>Jeśli kasa nie wpływa równomiernie 1–30, tylko pojawiają się poślizgi: przy obrocie 31 980 zł <strong>każdy 1 tydzień poślizgu (+7 dni = 23,3% cyklu) zamraża 7 462 zł gotówki</strong>.</li>
-              <li>W sklepie z kosztem lokalu 3 000 zł i wypłatą 3 500 zł dla właściciela (obrót 72 484 zł) już 7 dni terminu + 1 tydzień poślizgu zamraża <strong>33 826 zł</strong> i przy buforze 25k robi debet w <strong>12. dniu miesiąca</strong>.</li>
+              <li>Kiedy wpływy z należności spływają później niż wypływy (np. 30 dni terminu + poślizg), firma bez bufora wpada w dziurę płynnościową mimo zysku na fakturze.</li>
+              <li><strong>Stan przetrwania (Treasury / bankowe ALM):</strong> linia kredytowa działa jak płatny tlen — pozwala przetrwać dołek między dniem 10./25. a spływem faktur kosztem dziennych odsetek (kilkaset zł/msc), zamiast zamykać rentowny biznes. Księgowość memoriałowa tego nie pokazuje, bo widzi fakturę, a nie stan wiaderka.</li>
             </ul>
           </div>
         </div>
 
         <div class="proof-summary">
           <span>
-            <strong>Wniosek praktyczny:</strong> Samo liczenie „koszt etatu / marża” w Excelu pomija klin ZUS+PIT, różnicę między narzutem a marżą, VAT w obrocie brutto oraz dziurę płynnościową między 10./15./25. dniem miesiąca a spływem faktur.
+            <strong>Wniosek praktyczny (Treasury / ALM w skali MŚP):</strong> Klasyczny rachunek zysków (P&amp;L) mówi, ile zarobiłeś na papierze, ale to <strong>wiaderko należności, wypływów i limitu przetrwania</strong> decyduje, czy firma dożyje spływu faktur. Dokładnie tak działają bankowe kubełki płynności (ALM) i 13-tygodniowe modele ratunkowe.
           </span>
-          <button type="button" class="action-btn" onclick="applyPreset('ln_zero', document.querySelector('.preset-btn'))">Załaduj wariant „6k + 0 zł dla szefa”</button>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="action-btn" onclick="applyPreset('ln_zero', document.querySelector('.preset-btn'))">Wariant „6k + 0 zł dla szefa”</button>
+            <button type="button" class="action-btn credit-btn" onclick="applyPreset('credit_survival', document.querySelector('[onclick*=credit_survival]'))">Pokaż przetrwanie na kredycie</button>
+          </div>
         </div>
       </section>
     </main>
@@ -918,6 +960,7 @@
     vatRate: 0.23,
     vatDeduct: "yes",
     bucketStart: 10000,
+    creditLimit: 0,
     recvDays: 0,
     slipWeeks: 1,
     payDays: 0,
@@ -1032,26 +1075,29 @@
       : frozenCash * 0.04 * (slipWeeks / 4);
     const totalMonthlyLoss = financingMonthly + (slipWeeks > 0 ? lostTurnoverMonthly : 0);
 
-    // 60-dniowa symulacja wiaderka dzień po dniu (2 pełne cykle 1-30)
-    // Dzień sprzedaży d: klient płaci w dniu d + totalDelayDays
-    // Dostawca towaru: płacimy codziennie w dniu d + s.payDays (uśredniona partia towaru)
-    // Sztywne wypływy w każdym miesiącu:
-    //   dz. 10 (i 40): wypłata netto pracowników
-    //   dz. 15 (i 45): ZUS pracowników + pracodawcy
-    //   dz. 20 (i 50): zaliczka PIT/CIT właściciela + koszty stałe
-    //   dz. 25 (i 55): VAT do zapłaty do US (od faktur z poprzedniego miesiąca; w msc 1 zakładamy normalny rozruch od połowy albo pełny cykl ciągły!)
+    // 60-dniowa symulacja wiaderka dzień po dniu (2 pełne cykle 1-30):
+    // 1) rawBalance: sama gotówka własna bez linii kredytowej
+    // 2) creditBalance: z naliczanymi dziennie odsetkami (capCost / 365) przy wykorzystaniu kredytu (< 0)
     const dailyInflowInvoice = model.grossSales / 30;
     const dailyCogsOut = model.cogsCashOut / 30;
-    const days = [];
-    let balance = s.bucketStart;
-    let minBalance = balance;
-    let minDay = 1;
-    let firstNegativeDay = null;
+    const dailyRate = (s.capCost / 100) / 365;
+    const creditLimit = s.creditLimit || 0;
 
-    // Zakładamy ciągłość firmy albo pełne zaksięgowanie: przy t=1..60 z wpływami opóźnionymi o totalDelayDays
-    // Żeby uczciwie pokazać wpływ samego terminu płatności + poślizgu od Dnia 1:
-    // Jeśli opóźnienie = 0 (wpływy 1-30 na bieżąco), kasa wpływa każdego dnia od d=1.
-    // Jeśli opóźnienie > 0, faktury wystawiane od dnia 1 zaczynają spływać dopiero w dniu 1 + totalDelayDays!
+    const rawDays = [];
+    const creditDays = [];
+    let rawBalance = s.bucketStart;
+    let rawMinBalance = rawBalance;
+    let rawMinDay = 1;
+    let firstRawNegativeDay = null;
+
+    let creditBalance = s.bucketStart;
+    let creditMinBalance = creditBalance;
+    let creditMinDay = 1;
+    let firstOverLimitDay = null;
+    let interest60d = 0;
+    let interestM2 = 0;
+    let daysOnCredit = 0;
+
     for (let d = 1; d <= 60; d++) {
       let delta = 0;
 
@@ -1073,16 +1119,41 @@
       if (dom === 20) delta -= (s.fixedNet + model.ownerTax + s.ownerNet);
       if (dom === 25) delta -= model.vatPayable;
 
-      balance += delta;
-      if (balance < minBalance) {
-        minBalance = balance;
-        minDay = d;
+      rawBalance += delta;
+      if (rawBalance < rawMinBalance) {
+        rawMinBalance = rawBalance;
+        rawMinDay = d;
       }
-      if (firstNegativeDay === null && balance < 0) {
-        firstNegativeDay = d;
+      if (firstRawNegativeDay === null && rawBalance < 0) {
+        firstRawNegativeDay = d;
       }
-      days.push({ day: d, balance });
+      rawDays.push({ day: d, balance: rawBalance });
+
+      if (creditBalance < 0) {
+        const dayInterest = (-creditBalance) * dailyRate;
+        interest60d += dayInterest;
+        if (d > 30) interestM2 += dayInterest;
+        creditBalance -= dayInterest;
+      }
+      creditBalance += delta;
+      if (creditBalance < 0) {
+        daysOnCredit++;
+      }
+      if (creditBalance < creditMinBalance) {
+        creditMinBalance = creditBalance;
+        creditMinDay = d;
+      }
+      if (creditLimit > 0 && firstOverLimitDay === null && creditBalance < -creditLimit) {
+        firstOverLimitDay = d;
+      }
+      creditDays.push({ day: d, balance: creditBalance });
     }
+
+    const hasCreditLine = creditLimit > 0;
+    const maxCreditNeeded = Math.max(0, -creditMinBalance);
+    const neededCreditRounded = maxCreditNeeded > 0 ? Math.ceil(maxCreditNeeded / 1000) * 1000 : 0;
+    const interestMonthly = Math.max(interestM2, interest60d / 2);
+    const survivedOnCredit = hasCreditLine && rawMinBalance < 0 && maxCreditNeeded <= creditLimit;
 
     return {
       totalDelayDays,
@@ -1091,10 +1162,23 @@
       financingMonthly,
       lostTurnoverMonthly,
       totalMonthlyLoss,
-      minBalance,
-      minDay,
-      firstNegativeDay,
-      days
+      rawMinBalance,
+      rawMinDay,
+      firstRawNegativeDay,
+      creditMinBalance,
+      creditMinDay,
+      firstOverLimitDay,
+      maxCreditNeeded,
+      neededCreditRounded,
+      interest60d,
+      interestMonthly,
+      daysOnCredit,
+      hasCreditLine,
+      survivedOnCredit,
+      minBalance: hasCreditLine ? creditMinBalance : rawMinBalance,
+      minDay: hasCreditLine ? creditMinDay : rawMinDay,
+      firstNegativeDay: firstRawNegativeDay,
+      days: hasCreditLine ? creditDays : rawDays
     };
   }
 
@@ -1203,24 +1287,52 @@
 
   function renderBucketVisual(sim, s) {
     const start = s.bucketStart;
-    const minB = sim.minBalance;
-    const fillPct = start > 0 ? Math.max(0, Math.min(100, (minB / Math.max(start, 1)) * 100)) : 0;
-    const isNegative = minB < 0;
+    const creditLimit = s.creditLimit || 0;
     const pill = document.getElementById("bucketPill");
 
-    if (minB < 0) {
+    let fillPct = start > 0 ? Math.max(0, Math.min(100, (sim.rawMinBalance / Math.max(start, 1)) * 100)) : 0;
+    let liquidColor = "#10b981";
+    let centerTop = Math.round(fillPct) + "%";
+    let centerSub = fmt(sim.rawMinBalance, 0);
+    let bottomLabel = `Min. poziom (dz. ${sim.minDay})`;
+
+    if (sim.rawMinBalance >= 0) {
+      if (sim.rawMinBalance < start * 0.25 || start === 0) {
+        pill.className = "pill warn";
+        pill.textContent = "Na styk / Cienki bufor";
+        liquidColor = "#f59e0b";
+      } else {
+        pill.className = "pill ok";
+        pill.textContent = "Wiaderko bezpieczne";
+      }
+    } else if (sim.survivedOnCredit) {
+      const reserveLeftPct = Math.max(0, Math.min(100, Math.round((1 - sim.maxCreditNeeded / creditLimit) * 100)));
+      fillPct = reserveLeftPct;
+      pill.className = "pill survive";
+      pill.textContent = "Przetrwanie na kredycie";
+      liquidColor = "#818cf8";
+      centerTop = "TLEN OK";
+      centerSub = `-${fmt(sim.maxCreditNeeded, 0)} / ${fmt(creditLimit, 0)}`;
+      bottomLabel = `Zostało ${reserveLeftPct}% limitu (dz. ${sim.minDay})`;
+    } else if (creditLimit > 0) {
+      pill.className = "pill bad";
+      pill.textContent = `Limit za mały od dz. ${sim.firstOverLimitDay}!`;
+      liquidColor = "#f43f5e";
+      fillPct = 0;
+      centerTop = "BRAK TLENU";
+      centerSub = `-${fmt(sim.maxCreditNeeded - creditLimit, 0)}`;
+      bottomLabel = `Poza limitem ${fmt(creditLimit, 0)}`;
+    } else {
       pill.className = "pill bad";
       pill.textContent = `Dziura od dnia ${sim.firstNegativeDay}!`;
-    } else if (minB < start * 0.25 || start === 0) {
-      pill.className = "pill warn";
-      pill.textContent = "Na styk / Cienki bufor";
-    } else {
-      pill.className = "pill ok";
-      pill.textContent = "Wiaderko bezpieczne";
+      liquidColor = "#f43f5e";
+      fillPct = 0;
+      centerTop = "DEBET!";
+      centerSub = fmt(sim.rawMinBalance, 0);
     }
 
-    const liquidColor = isNegative ? "#f43f5e" : (fillPct < 25 ? "#f59e0b" : "#10b981");
-    const liquidHeight = isNegative ? 12 : Math.round(fillPct * 0.92);
+    const isEmpty = fillPct <= 0;
+    const liquidHeight = isEmpty ? 12 : Math.max(12, Math.round(fillPct * 0.92));
     const liquidY = 128 - liquidHeight;
 
     document.getElementById("bucketVisual").innerHTML = `
@@ -1234,22 +1346,23 @@
         <polygon points="22,26 118,26 106,132 34,132" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="2.2" />
         <rect x="20" y="${liquidY}" width="100" height="${liquidHeight + 6}" fill="${liquidColor}" opacity="0.72" clip-path="url(#bClip)" />
         <ellipse cx="70" cy="26" rx="48" ry="7" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.5" />
-        <text x="70" y="79" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">${isNegative ? "DEBET!" : Math.round(fillPct) + "%"}</text>
-        <text x="70" y="96" text-anchor="middle" fill="#e2e8f0" font-size="10">${fmt(minB, 0)}</text>
-        <text x="70" y="148" text-anchor="middle" fill="#94a3b8" font-size="10">Min. poziom (dz. ${sim.minDay})</text>
+        <text x="70" y="79" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800">${centerTop}</text>
+        <text x="70" y="96" text-anchor="middle" fill="#e2e8f0" font-size="9.5">${centerSub}</text>
+        <text x="70" y="148" text-anchor="middle" fill="#94a3b8" font-size="9.5">${bottomLabel}</text>
       </svg>
     `;
   }
 
-  function renderCashflowChart(sim) {
+  function renderCashflowChart(sim, s) {
     const svg = document.getElementById("cashflowSvg");
     const pts = sim.days;
+    const creditLimit = s.creditLimit || 0;
     const W = 640, H = 215, PAD_L = 56, PAD_R = 14, PAD_T = 16, PAD_B = 28;
     const innerW = W - PAD_L - PAD_R;
     const innerH = H - PAD_T - PAD_B;
 
     const vals = pts.map(p => p.balance);
-    let minV = Math.min(0, ...vals);
+    let minV = Math.min(0, -creditLimit, ...vals);
     let maxV = Math.max(1000, ...vals);
     if (maxV === minV) maxV = minV + 1000;
     const padSpan = (maxV - minV) * 0.1;
@@ -1259,6 +1372,7 @@
     const xOf = d => PAD_L + ((d - 1) / 59) * innerW;
     const yOf = v => PAD_T + ((maxV - v) / (maxV - minV)) * innerH;
     const zeroY = yOf(0);
+    const limitY = yOf(-creditLimit);
 
     const pathD = pts.map((p, idx) =>
       `${idx === 0 ? "M" : "L"}${xOf(p.day).toFixed(1)},${yOf(p.balance).toFixed(1)}`
@@ -1274,17 +1388,39 @@
         `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="9.5">dz.${d}</text>`;
     }).join("");
 
-    const yTicks = [maxV, 0, minV].map(v => {
-      const y = yOf(v).toFixed(1);
-      const lbl = Math.round(v / 1000) + "k";
-      return `<text x="${PAD_L - 6}" y="${parseFloat(y) + 3}" text-anchor="end" fill="#94a3b8" font-size="9.5">${lbl}</text>`;
+    const rawTicks = creditLimit > 0 ? [maxV, 0, -creditLimit, minV] : [maxV, 0, minV];
+    const placedYs = [];
+    const yTicks = rawTicks.map(v => {
+      const y = yOf(v);
+      if (placedYs.some(py => Math.abs(py - y) < 12)) return "";
+      placedYs.push(y);
+      const lbl = v === 0 ? "0" : Math.round(v / 1000) + "k";
+      const col = v === -creditLimit && creditLimit > 0 ? "#a5b4fc" : "#94a3b8";
+      return `<text x="${PAD_L - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="${col}" font-size="9.5">${lbl}</text>`;
     }).join("");
 
-    const lineColor = sim.minBalance < 0 ? "#fb7185" : "#34d399";
-    const fillCol = sim.minBalance < 0 ? "rgba(244,63,94,0.18)" : "rgba(16,185,129,0.18)";
+    let lineColor = "#34d399";
+    let fillCol = "rgba(16,185,129,0.18)";
+    if (sim.rawMinBalance < 0) {
+      if (sim.survivedOnCredit) {
+        lineColor = "#fbbf24";
+        fillCol = "rgba(245,158,11,0.16)";
+      } else {
+        lineColor = "#fb7185";
+        fillCol = "rgba(244,63,94,0.18)";
+      }
+    }
+
+    const creditZoneSvg = creditLimit > 0
+      ? `
+        <rect x="${PAD_L}" y="${zeroY.toFixed(1)}" width="${innerW}" height="${Math.max(0, limitY - zeroY).toFixed(1)}" fill="rgba(245,158,11,0.08)" />
+        <line x1="${PAD_L}" y1="${limitY.toFixed(1)}" x2="${W - PAD_R}" y2="${limitY.toFixed(1)}" stroke="rgba(129,140,248,0.8)" stroke-width="1.4" stroke-dasharray="5,3" />
+      `
+      : "";
 
     svg.innerHTML = `
       ${gridLines}
+      ${creditZoneSvg}
       ${yTicks}
       <line x1="${PAD_L}" y1="${zeroY.toFixed(1)}" x2="${W - PAD_R}" y2="${zeroY.toFixed(1)}" stroke="rgba(244,63,94,0.65)" stroke-width="1.2" stroke-dasharray="4,3" />
       <path d="${areaD}" fill="${fillCol}" />
@@ -1292,25 +1428,39 @@
       <circle cx="${xOf(sim.minDay).toFixed(1)}" cy="${yOf(sim.minBalance).toFixed(1)}" r="4.5" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5" />
     `;
 
-    document.getElementById("chartNote").textContent =
-      sim.firstNegativeDay
-        ? `Pod kreską od dnia ${sim.firstNegativeDay} (brakuje ${fmt(Math.abs(sim.minBalance), 0)})`
-        : `Wszystkie płatności 1–60 pokryte z bufora`;
+    let note = "Wszystkie płatności 1–60 pokryte z własnego bufora";
+    if (sim.rawMinBalance < 0) {
+      if (sim.survivedOnCredit) {
+        note = `Przeżycie na kredycie: szczyt ${fmt(sim.maxCreditNeeded, 0)} / ${fmt(creditLimit, 0)} (${sim.daysOnCredit} dni, odsetki ~${fmt(sim.interestMonthly, 0)}/msc)`;
+      } else if (creditLimit > 0) {
+        note = `Limit ${fmt(creditLimit, 0)} przekroczony od dz. ${sim.firstOverLimitDay} (brakuje jeszcze ${fmt(sim.maxCreditNeeded - creditLimit, 0)})`;
+      } else {
+        note = `Pod kreską od dnia ${sim.firstNegativeDay} (brakuje ${fmt(Math.abs(sim.rawMinBalance), 0)} — min. kredyt: ${fmt(sim.neededCreditRounded, 0)})`;
+      }
+    }
+    document.getElementById("chartNote").textContent = note;
   }
 
   function renderSlipTable(model, s) {
     const tbody = document.getElementById("slipTableBody");
+    const creditLimit = s.creditLimit || 0;
     const rows = [0, 1, 2, 3, 4, 6, 8].map(w => {
       const sim = simulateBucket(model, s, w);
       const isCurrent = w === s.slipWeeks;
-      const isNeg = sim.minBalance < 0;
+      const isNeg = creditLimit > 0 ? !sim.survivedOnCredit && sim.rawMinBalance < 0 : sim.rawMinBalance < 0;
       const annualLoss = sim.totalMonthlyLoss * 12;
+      const creditCell = sim.maxCreditNeeded === 0
+        ? `<span style="color:#34d399;">0 zł (bez kredytu)</span>`
+        : (creditLimit > 0 && sim.maxCreditNeeded <= creditLimit
+            ? `<span style="color:#a5b4fc;">${fmt(sim.neededCreditRounded, 0)} (OK w limicie)</span>`
+            : `${fmt(sim.neededCreditRounded, 0)}`);
       return `
         <tr class="${isCurrent ? "highlight" : ""} ${isNeg ? "danger-row" : ""}">
           <td>${w === 0 ? "0 tyg. (w terminie)" : `+${w} tyg. (${w * 7} dni spóźnienia)`}</td>
           <td>${sim.totalDelayDays} dni (luka ${sim.netGapDays} dni)</td>
           <td>${fmt(sim.frozenCash, 0)}</td>
-          <td>${fmt(sim.minBalance, 0)}</td>
+          <td>${fmt(sim.rawMinBalance, 0)}</td>
+          <td>${creditCell}</td>
           <td>${fmt(sim.financingMonthly, 0)}</td>
           <td>${fmt(sim.lostTurnoverMonthly, 0)}</td>
           <td>${fmt(annualLoss, 0)} / rok</td>
@@ -1334,6 +1484,7 @@
       document.getElementById("out-tradePct").textContent = "100%";
     }
     document.getElementById("out-bucketStart").textContent = fmt(state.bucketStart, 0);
+    document.getElementById("out-creditLimit").textContent = fmt(state.creditLimit, 0);
     document.getElementById("out-recvDays").textContent = state.recvDays === 0 ? "0 dni (1–30)" : `${state.recvDays} dni`;
     document.getElementById("out-slipWeeks").textContent = state.slipWeeks === 0 ? "0 tyg. (brak)" : `+${state.slipWeeks} tyg. (+${state.slipWeeks * 7}d)`;
     document.getElementById("out-payDays").textContent = `${state.payDays} dni`;
@@ -1388,10 +1539,19 @@
       `Państwo bierze (ZUS+PIT/CIT+VAT do US): ${fmt(totalTaxes, 0)}`;
 
     document.getElementById("kpi-frozenCash").textContent = fmt(sim.frozenCash, 0);
-    document.getElementById("kpi-bucketStatusSub").textContent =
-      sim.minBalance < 0
-        ? `Brakuje min. ${fmt(Math.abs(sim.minBalance), 0)} (dziura od dz. ${sim.firstNegativeDay})`
-        : `Najniższe saldo: ${fmt(sim.minBalance, 0)} (dzień ${sim.minDay})`;
+    if (sim.rawMinBalance >= 0) {
+      document.getElementById("kpi-bucketStatusSub").textContent =
+        `Najniższe saldo: ${fmt(sim.rawMinBalance, 0)} (dzień ${sim.rawMinDay}) — bez kredytu`;
+    } else if (sim.survivedOnCredit) {
+      document.getElementById("kpi-bucketStatusSub").textContent =
+        `Kredyt przetrwania OK: max ${fmt(sim.maxCreditNeeded, 0)} / ${fmt(state.creditLimit, 0)} (odsetki ~${fmt(sim.interestMonthly, 0)}/msc)`;
+    } else if (state.creditLimit > 0) {
+      document.getElementById("kpi-bucketStatusSub").textContent =
+        `Limit ${fmt(state.creditLimit, 0)} za mały od dz. ${sim.firstOverLimitDay} (min. kredyt: ${fmt(sim.neededCreditRounded, 0)})`;
+    } else {
+      document.getElementById("kpi-bucketStatusSub").textContent =
+        `Brakuje min. ${fmt(Math.abs(sim.rawMinBalance), 0)} od dz. ${sim.firstNegativeDay} (lub linia ${fmt(sim.neededCreditRounded, 0)})`;
+    }
 
     document.getElementById("kpi-slipLoss").textContent = fmt(sim.totalMonthlyLoss, 0);
     document.getElementById("kpi-slipSub").textContent =
@@ -1400,12 +1560,28 @@
     // Bucket stats
     document.getElementById("stat-outflow").textContent = fmt(model.monthlyCashOut, 0);
     document.getElementById("stat-gapDays").textContent = `${sim.netGapDays} dni`;
-    document.getElementById("stat-minBucket").textContent = fmt(sim.minBalance, 0);
+    const minBucketEl = document.getElementById("stat-minBucket");
+    minBucketEl.textContent = fmt(sim.minBalance, 0);
+    minBucketEl.className = "mv " + (sim.rawMinBalance >= 0 ? "ok" : (sim.survivedOnCredit ? "warn" : "bad"));
     document.getElementById("stat-oppLoss").textContent = fmt(sim.lostTurnoverMonthly, 0);
+
+    const minCreditEl = document.getElementById("stat-minCredit");
+    const creditCostEl = document.getElementById("stat-creditCost");
+    if (sim.maxCreditNeeded === 0) {
+      minCreditEl.textContent = "0 zł (nie trzeba)";
+      minCreditEl.className = "mv ok";
+      creditCostEl.textContent = "0 zł / 0 dni";
+      creditCostEl.className = "mv ok";
+    } else {
+      minCreditEl.textContent = fmt(sim.neededCreditRounded, 0);
+      minCreditEl.className = "mv " + (state.creditLimit >= sim.maxCreditNeeded ? "info" : "warn");
+      creditCostEl.textContent = `${fmt(sim.interestMonthly, 0)} (${sim.daysOnCredit} dni)`;
+      creditCostEl.className = "mv " + (state.capCost > 0 ? "warn" : "ok");
+    }
 
     renderPyramid(model, state);
     renderBucketVisual(sim, state);
-    renderCashflowChart(sim);
+    renderCashflowChart(sim, state);
     renderSlipTable(model, state);
   }
 
@@ -1415,9 +1591,22 @@
     const savedStart = state.bucketStart;
     state.bucketStart = 0;
     const sim0 = simulateBucket(model, state);
-    const needed = Math.ceil(Math.max(0, -sim0.minBalance + 1000) / 1000) * 1000;
+    const needed = Math.ceil(Math.max(0, -sim0.rawMinBalance + 1000) / 1000) * 1000;
     state.bucketStart = Math.min(300000, needed || savedStart);
     document.getElementById("bucketStart").value = state.bucketStart;
+    updateUI();
+  }
+
+  function autoFillMinCredit() {
+    const model = computeModel(state);
+    const sim = simulateBucket(model, state);
+    const targetCredit = sim.neededCreditRounded;
+    const slider = document.getElementById("creditLimit");
+    if (targetCredit > Number(slider.max)) {
+      slider.max = String(Math.ceil(targetCredit / 50000) * 50000);
+    }
+    state.creditLimit = targetCredit;
+    slider.value = state.creditLimit;
     updateUI();
   }
 
@@ -1457,35 +1646,46 @@
         empCount: 1, empMode: "employer", empPay: 6000,
         ownerNet: 0, fixedNet: 0, taxMode: 0.239,
         tradeMode: "markup", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
-        bucketStart: 10000, recvDays: 0, slipWeeks: 1, payDays: 0, capCost: 12
+        bucketStart: 10000, creditLimit: 0, recvDays: 0, slipWeeks: 1, payDays: 0, capCost: 12
       });
     } else if (name === "shop_real") {
       Object.assign(state, {
         empCount: 1, empMode: "employer", empPay: 6000,
         ownerNet: 3500, fixedNet: 3000, taxMode: 0.239,
         tradeMode: "markup", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
-        bucketStart: 25000, recvDays: 7, slipWeeks: 1, payDays: 0, capCost: 12
+        bucketStart: 25000, creditLimit: 0, recvDays: 7, slipWeeks: 1, payDays: 0, capCost: 12
       });
     } else if (name === "slip_crisis") {
       Object.assign(state, {
         empCount: 2, empMode: "gross", empPay: 6000,
         ownerNet: 5000, fixedNet: 4500, taxMode: 0.2629,
         tradeMode: "markup", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
-        bucketStart: 30000, recvDays: 30, slipWeeks: 2, payDays: 7, capCost: 15
+        bucketStart: 30000, creditLimit: 0, recvDays: 30, slipWeeks: 2, payDays: 7, capCost: 15
+      });
+    } else if (name === "credit_survival") {
+      Object.assign(state, {
+        empCount: 1, empMode: "employer", empPay: 6000,
+        ownerNet: 3500, fixedNet: 3000, taxMode: 0.239,
+        tradeMode: "markup", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
+        bucketStart: 10000, creditLimit: 65000, recvDays: 30, slipWeeks: 1, payDays: 14, capCost: 12
       });
     } else if (name === "service") {
       Object.assign(state, {
         empCount: 1, empMode: "employer", empPay: 6000,
         ownerNet: 3500, fixedNet: 1500, taxMode: 0.239,
         tradeMode: "service", tradePct: 30, vatRate: 0.23, vatDeduct: "yes",
-        bucketStart: 8000, recvDays: 14, slipWeeks: 1, payDays: 0, capCost: 12
+        bucketStart: 8000, creditLimit: 0, recvDays: 14, slipWeeks: 1, payDays: 0, capCost: 12
       });
     }
 
     syncTradeSliderBounds(state.tradeMode, state.tradeMode, false);
     // Sync controls to state
-    ["empCount", "empPay", "ownerNet", "fixedNet", "tradePct", "bucketStart", "recvDays", "slipWeeks", "payDays", "capCost"].forEach(id => {
-      document.getElementById(id).value = state[id];
+    ["empCount", "empPay", "ownerNet", "fixedNet", "tradePct", "bucketStart", "creditLimit", "recvDays", "slipWeeks", "payDays", "capCost"].forEach(id => {
+      const el = document.getElementById(id);
+      if (id === "creditLimit" && state[id] > Number(el.max)) {
+        el.max = String(Math.ceil(state[id] / 50000) * 50000);
+      }
+      el.value = state[id];
     });
     document.getElementById("taxMode").value = String(state.taxMode);
     document.getElementById("vatRate").value = state.vatRate.toFixed(2);
@@ -1496,7 +1696,7 @@
   }
 
   // Wire events
-  ["empCount", "empPay", "ownerNet", "fixedNet", "tradePct", "bucketStart", "recvDays", "slipWeeks", "payDays", "capCost"].forEach(id => {
+  ["empCount", "empPay", "ownerNet", "fixedNet", "tradePct", "bucketStart", "creditLimit", "recvDays", "slipWeeks", "payDays", "capCost"].forEach(id => {
     document.getElementById(id).addEventListener("input", e => {
       state[id] = Number(e.target.value);
       updateUI();
